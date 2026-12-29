@@ -16,149 +16,128 @@
 
 ---
 
-A Python-based tool to securely encrypt and decrypt files in a folder using AES encryption (Fernet). This program allows users to select a folder via a GUI, encrypt all files recursively while preserving the folder structure, and decrypt them using a password. <br><br>
-Encrypted files are stored in a separate `<original_folder_name>_encrypted` folder, and decrypted files are saved in a `<original_folder_name>_decrypted` folder. <br>
-<br>
-The tool features a rich terminal interface with progress bars and styled output for a polished user experience.
+Encrypt files and folders with a password, in a desktop window. Drop something in, choose a password, and Cypher
+saves an encrypted copy next to it. Drop the encrypted copy in, and it turns it back.
 
-## Features
+**Your originals are only read. Cypher never changes, overwrites or deletes them.**
 
-- **AES Encryption (Fernet)**: Securely encrypts files using a password-derived key with PBKDF2 and a random salt.
-- **Folder Structure Preservation**: Maintains the original folder hierarchy in encrypted and decrypted outputs.
-- **Separate Output Folders**:
-  - Encrypted files are saved in `<original_folder_name>_encrypted`.
-  - Decrypted files are saved in `<original_folder_name>_decrypted`.
-- **Keep Original Files Option**: Choose whether to keep or delete source files after processing.
-- **Graphical Folder Selection**: Uses Tkinter for a user-friendly folder picker.
-- **Rich Terminal UI**: Leverages the `rich` library for styled output, progress bars, and interactive prompts.
-- **Error Handling**: Robustly handles file access issues, invalid passwords, and missing files with clear feedback.
-- **Password Security**: Enforces a minimum 8-character password and hides input during entry.
+## Index
 
-## Prerequisites
+- [Quick start](#quick-start)
+- [What it does](#what-it-does)
+- [Folder structure example](#folder-structure-example)
+- [Using it](#using-it)
+- [Guard rails](#guard-rails)
+- [Good to know before you rely on it](#good-to-know-before-you-rely-on-it)
+- [Folders from the notebook](#folders-from-the-notebook)
+- [Documentation](#documentation)
+- [Development](#development)
+- [License](#license)
 
-- **Python**: Version 3.10 or higher.
-- **Dependencies**:
-  - `cryptography`: For Fernet encryption.
-  - `rich`: For styled terminal output and prompts.
-  - `tkinter`: For the folder selection dialog (usually included with Python; ensure Tk/Tcl is installed).
+## Quick start
 
-## Installation
+You need Windows 10 or 11 and [uv](https://docs.astral.sh/uv/).
 
-1. **Clone the Repository**:
-   ```bash
-   git clone https://github.com/your-username/file-encryptor-decryptor.git
-   cd file-encryptor-decryptor
-   ```
-
-2. **Create a Virtual Environment** (optional but recommended):
-   ```bash
-   python -m venv venv
-   source venv/bin/activate  # On Windows: venv\Scripts\activate
-   ```
-
-3. **Install Dependencies**:
-   ```bash
-   pip install cryptography rich
-   ```
-
-4. **Verify Tkinter**:
-   Ensure Tkinter is available by running:
-   ```bash
-   python -c "import tkinter"
-   ```
-   If it fails, install Tk/Tcl (e.g., `sudo apt-get install python3-tk` on Ubuntu).
-
-## Usage
-
-1. **Run the Program**:
-   ```bash
-   python encryptor_decryptor.py
-   ```
-
-2. **Follow the Prompts**:
-   - **Select Folder**: A Tkinter dialog will prompt you to choose a folder to encrypt or decrypt.
-   - **Choose Mode**: Enter `e` for encryption or `d` for decryption.
-   - **Keep Source Files**: Confirm whether to keep original files (default: yes).
-   - **Enter Password**: Provide a password (minimum 8 characters). For decryption, use the same password used for encryption.
-   - **Proceed**: Confirm to start the operation or cancel.
-
-3. **Encryption**:
-   - Select a folder (e.g., `MyFolder`).
-   - Files are encrypted and saved in `MyFolder_encrypted` with `.enc` extensions.
-   - A `salt.txt` file is created in the working directory to store the salt for key derivation.
-
-4. **Decryption**:
-   - Select the encrypted folder (e.g., `MyFolder_encrypted`).
-   - Files are decrypted and saved in `MyFolder_decrypted` (or the base name without `_encrypted`).
-   - Ensure `salt.txt` from the encryption process is in the working directory.
-
-5. **Output**:
-   - A progress bar shows processing status.
-   - A summary displays the number of files processed successfully or failed.
-
-## Example
-
-```bash
-$ python encryptor_decryptor.py
-╭─────────────────────────────────────────────────────────────────────────────────────────────────╮
-│                                                                                                 │
-│                             Welcome to File Encryptor/Decryptor                                 │
-│                                                                                                 │
-╰─────────────────────────────────────────────────────────────────────────────────────────────────╯
-Enter 'e' for encrypt, 'd' for decrypt [e]: d
-Select the folder "MyFolder_encrypted" in the dialog
-Keep source files? (y/n) [y]: y
-Enter the password: ********
-[+] Ready to decrypt folder: MyFolder_encrypted
-[+] Decrypting files from: MyFolder_encrypted
-[+] Decrypted files will be saved to: MyFolder_decrypted
-Proceed with the operation? [y]: y
-[Decrypting files...] 100% |██████████████████████████████████████████| 0:00:00
-╭───────────────────────────────────────────────────────────────────────────────────────────────╮
-│ [+] Operation completed. 10 files processed successfully, 0 failed.                           │
-╰───────────────────────────────────────────────────────────────────────────────────────────────╯
+```powershell
+git clone https://github.com/Harikalatheeswaran/Cypher
+cd Cypher
+uv sync
+uv run cypher
 ```
 
-## File Structure
+To open the window with something already chosen, add its path:
 
-- `encryptor_decryptor.py`: The main Python script.
-- `salt.txt`: Generated during encryption to store the salt for key derivation (keep this for decryption).In the latest version salt is stored inside the encrypted folder.
-- `<original_folder_name>_encrypted/`: Output folder for encrypted files (`.enc` extension).
-- `<original_folder_name>_decrypted/`: Output folder for decrypted files.
+```powershell
+uv run cypher C:\Users\you\Documents\my_photos
+```
 
-## Security Notes
+## What it does
 
-- **Password**: Use a strong password (minimum 8 characters). The same password must be used for encryption and decryption.
-- **Salt File**: The `salt.txt` file is required for decryption. Do not delete or modify it.
-- **Plaintext Passwords**: The password is not stored; only a random salt is saved in `salt.txt`. Keep your password secure.
-- **Error Handling**: If decryption fails (e.g., wrong password), the program copies the encrypted file to the output folder and logs the issue.
+- **Files and folders.** It detects which one you gave it, and whether it is already encrypted.
+- **Every file type.** PDF, images, MP3, video, .zip, .7z: to Cypher they are all bytes.
+- **Large files.** It works in pieces of 1 MB. A 1 GB file used about 33 MB of memory in our test.
+- **Live progress.** Percentage, speed, time left, and every file as it finishes. You can stop at any time.
+- **Password meter.** Shows how strong the password is and what would improve it, or makes a strong one for you.
+- **Three themes.** Dark (default), Light and Joker.
+- **Strong, standard cryptography.** AES-256-GCM with a key made by scrypt.
 
-## Limitations
+## Folder structure example
 
-- The program processes all files in the selected folder recursively. Large folders may take time.
-- Files that cannot be encrypted/decrypted (e.g., due to permissions) are copied to the output folder with a warning.
-- Ensure the `salt.txt` file from encryption is available for decryption.
+```text
+Documents/
+├── my_photos/                     the original, untouched
+│   ├── vacation.jpg
+│   ├── notes.txt
+│   └── budget.xlsx
+├── my_photos_encrypted/           after Encrypt
+│   ├── vacation.jpg.enc
+│   ├── notes.txt.enc
+│   └── budget.xlsx.enc
+└── my_photos_decrypted/           after Decrypt
+    ├── vacation.jpg
+    ├── notes.txt
+    └── budget.xlsx
+```
 
-## Contributing
+There is no `salt.txt`. The salt is inside each encrypted file, so it cannot get lost, and a single file can be moved
+anywhere and still be opened.
 
-Contributions are welcome! Please:
-1. Fork the repository.
-2. Create a feature branch (`git checkout -b feature/YourFeature`).
-3. Commit changes (`git commit -m 'Add YourFeature'`).
-4. Push to the branch (`git push origin feature/YourFeature`).
-5. Open a pull request.
+A single file `report.pdf` becomes `report.pdf.enc`, and later `report_decrypted.pdf`, in the same folder.
+
+## Using it
+
+1. Drop a file or folder on the window, choose it with a button, or paste its path.
+2. Look at the plan: what will be done, and the name of the result.
+3. Press **Encrypt** or **Decrypt** and enter the password.
+4. When it is finished, press **Show in folder**.
+
+Try decrypting once before you delete an original.
+
+## Guard rails
+
+- Existing files are never overwritten. The result gets a new name, such as `my_photos_encrypted (2)`.
+- Above 500 MB, Cypher asks whether you really want to encrypt that much.
+- It checks the free disk space before it starts.
+- Every encrypted file is read back and compared with the original. You can switch this off.
+- If something fails or you stop, the folder keeps `(incomplete)` in its name.
+- A wrong password creates nothing. A damaged file is reported, not decrypted into garbage.
+- Drives, your whole user folder, Windows and Program Files are refused.
+
+How each of these works, and which test proves it: [Safety guard rails](Docs/06_Safety_Guard_Rails.md).
+
+## Good to know before you rely on it
+
+- **A forgotten password cannot be recovered.** Use a password manager.
+- **File names, folder names, dates and sizes stay visible.** Zip the folder first if they are private.
+- **The original stays readable** until you delete it yourself.
+- Cypher uses well-known building blocks, but it has not been audited by a security expert.
+
+## Folders from the notebook
+
+Folders encrypted with `Cypher.ipynb` can still be decrypted. Keep `salt.txt` in the folder and use the same password.
+The notebook stays in this repository as a reference.
+
+## Documentation
+
+- [Concept & Problem Solving](Concept%20%26%20Problem%20Solving.md): the whole idea, from first principles
+- [Docs](Docs/00_Start_Here.md): one page per question, from the file format to troubleshooting
+
+## Development
+
+```powershell
+uv run pytest
+```
+
+The tests create and encrypt files only in `.test_tmp`, inside this repository.
+
+| Folder | Content |
+|---|---|
+| [src/cypher](src/cypher) | The program |
+| [src/cypher/gui/web](src/cypher/gui/web) | The window: HTML, CSS, JavaScript |
+| [tests](tests) | Tests, including one for the links in these documents |
+| [Docs](Docs) | The documentation |
+| [.github/skills](.github/skills/THIRD_PARTY_NOTICES.md) | Skills for AI coding agents, with their sources and licences |
 
 ## License
 
-This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
-
-## Acknowledgments
-
-- Built with [Python](https://www.python.org/), [cryptography](https://cryptography.io/), and [rich](https://github.com/Textualize/rich).
-- Inspired by the need for a simple, secure file encryption tool with a user-friendly interface.
-
-
-
----
-
-
+MIT. See [LICENSE](LICENSE).

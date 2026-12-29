@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cypher"
+version = "1.0.0"
+description = "Encrypt and decrypt files and folders with a password, in a desktop window. Originals are never changed or deleted."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "cryptography>=44",
+    "pywebview>=5.3",
+    "zxcvbn>=4.5",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[project.scripts]
+cypher = "cypher.main:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["cypher*"]
+
+[tool.setuptools.package-data]
+cypher = ["gui/web/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Test files are encrypted inside this repository only, never in the Windows temp folder.
+addopts = "--basetemp=.test_tmp"

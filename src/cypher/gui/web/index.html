@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- Only files from Cypher itself may load, and nothing can be sent anywhere. 'unsafe-eval' is required by
+       pywebview's bridge, which builds window.pywebview.api with new Function(). -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cypher</title>
+  <link rel="stylesheet" href="themes.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="bar">
+    <span class="wordmark">Cypher</span>
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button class="tab" role="tab" id="tab-vault" aria-controls="panel-vault" aria-selected="true">Encrypt and decrypt</button>
+      <button class="tab" role="tab" id="tab-how" aria-controls="panel-how" aria-selected="false" tabindex="-1">How it works</button>
+      <button class="tab" role="tab" id="tab-about" aria-controls="panel-about" aria-selected="false" tabindex="-1">About</button>
+    </nav>
+    <label class="theme-pick">
+      <span class="sr-only">Theme</span>
+      <span class="select">
+        <select id="theme">
+          <option value="light">Light</option>
+          <option value="dark" selected>Dark</option>
+          <option value="joker">Joker</option>
+        </select>
+      </span>
+    </label>
+  </header>
+
+  <main>
+    <section id="panel-vault" class="panel" role="tabpanel" aria-labelledby="tab-vault">
+
+      <div id="start" class="start">
+        <div class="start-inner">
+          <h1 id="headline" aria-label="Drop a file or folder here">Drop a file or folder here</h1>
+          <p class="lead">Cypher locks it with a password and saves the result next to it. Drop something Cypher encrypted, and it unlocks it.</p>
+          <div class="row">
+            <button id="choose-folder" class="btn primary" type="button">Choose a folder</button>
+            <button id="choose-file" class="btn primary" type="button">Choose a file</button>
+          </div>
+          <form id="path-form" class="path-form" autocomplete="off">
+            <label for="path">Or paste a path</label>
+            <div class="row">
+              <input id="path" type="text" spellcheck="false" placeholder="C:\Users\you\Documents\my_photos">
+              <button class="btn" type="submit">Open</button>
+            </div>
+          </form>
+          <p id="start-message" class="message" role="status" aria-live="polite"></p>
+          <p class="promise">Your originals are only read. Cypher never changes or deletes them.</p>
+        </div>
+      </div>
+
+      <div id="work" class="work" hidden>
+        <aside class="rail">
+          <div class="source">
+            <p id="source-label" class="note"></p>
+            <h1 id="source-name" class="source-name"></h1>
+            <p id="source-facts" class="note"></p>
+          </div>
+
+          <div id="setup" class="setup">
+            <fieldset id="mode" class="mode">
+              <legend class="sr-only">What to do</legend>
+              <label><input type="radio" name="mode" value="encrypt"><span>Encrypt</span></label>
+              <label><input type="radio" name="mode" value="decrypt"><span>Decrypt</span></label>
+            </fieldset>
+            <div>
+              <p class="field-name">Saved next to the original as</p>
+              <p id="output-name" class="output-name"></p>
+            </div>
+            <label id="verify-row" class="check">
+              <input id="verify" type="checkbox">
+              <span>Check every file after encrypting<span class="note">Reads each result back and compares it. Takes longer.</span></span>
+            </label>
+            <ul id="notices" class="notices"></ul>
+            <button id="go" class="btn primary big" type="button"></button>
+            <button id="other" class="btn" type="button">Choose something else</button>
+          </div>
+
+          <div id="result" class="result" hidden>
+            <h2 id="result-title"></h2>
+            <p id="result-text"></p>
+            <p id="result-path" class="output-name"></p>
+            <button id="show" class="btn primary big" type="button">Show in folder</button>
+            <button id="again" class="btn" type="button">Choose something else</button>
+          </div>
+
+          <button id="stop" class="btn danger big" type="button" hidden>Stop</button>
+        </aside>
+
+        <article class="sheet" aria-label="Files">
+          <div class="meter">
+            <div id="tape" class="tape" aria-hidden="true"></div>
+            <progress id="progress" max="1" value="0" aria-label="Progress"></progress>
+            <div class="stats">
+              <span id="percent" class="percent">0%</span>
+              <span id="stats-text"></span>
+              <span id="stats-time" class="stats-time"></span>
+            </div>
+            <p id="current" class="current"></p>
+          </div>
+          <div id="failures" class="failures" hidden>
+            <h2 id="failures-title"></h2>
+            <ul id="failures-list"></ul>
+          </div>
+          <ul id="files" class="files" tabindex="0" aria-label="Files to process"></ul>
+        </article>
+      </div>
+    </section>
+
+    <section id="panel-how" class="panel page" role="tabpanel" aria-labelledby="tab-how" hidden>
+      <h1>How it works</h1>
+      <p>A password is too short and too human to lock a file directly. Cypher turns it into a proper key first, then uses that key on the file.</p>
+      <h2>From password to key</h2>
+      <p>Your password is mixed with a <strong>salt</strong>, 16 random bytes made fresh each time. The mix goes through <strong>scrypt</strong>, which is slow and needs 128 MB of memory on purpose. You wait a moment once. Someone guessing passwords waits on every guess.</p>
+      <h2>From key to encrypted file</h2>
+      <p>The file is cut into pieces of 1 MB. Each piece is encrypted with <strong>AES-256-GCM</strong>, which also adds a seal. If one bit changes, or a piece is missing or moved, the seal breaks and Cypher refuses the file.</p>
+      <h2>Where the salt goes</h2>
+      <p>The salt is not a secret, but without it the file cannot be opened. Cypher writes it at the start of every encrypted file, so there is no separate salt.txt to lose. Any single file can be moved, renamed or emailed and still opens with the password.</p>
+      <div class="layout-figure" role="img" aria-label="An encrypted file: settings and salt first, then a password check, then the encrypted pieces, each with a seal">
+        <span class="part">Settings and salt<small>44 bytes</small></span>
+        <span class="part">Password check<small>32 bytes</small></span>
+        <span class="part wide">Encrypted piece<small>up to 1 MB</small></span>
+        <span class="part">Seal<small>16 bytes</small></span>
+        <span class="part">And so on<small>until the end</small></span>
+      </div>
+      <h2>What stays visible</h2>
+      <p>File names, folder names, dates and sizes are not hidden. If a name is private, put the files in a .zip first and encrypt that.</p>
+      <h2>If you forget the password</h2>
+      <p>The files cannot be recovered. Not by you, and not by Cypher. Keep the password in a password manager, and test that you can decrypt before you delete an original.</p>
+    </section>
+
+    <section id="panel-about" class="panel page" role="tabpanel" aria-labelledby="tab-about" hidden>
+      <h1>Cypher <span id="version"></span></h1>
+      <p>Encrypts and decrypts files and folders on this PC. It has no account, no server and no way to send your files or password anywhere.</p>
+      <h2>What Cypher will not do</h2>
+      <ul>
+        <li>Change or delete an original. Removing it is your decision, in Explorer.</li>
+        <li>Replace a file that already exists. It picks a new name, for example my_photos_encrypted (2).</li>
+        <li>Work on a whole drive, your whole user folder, Windows or Program Files.</li>
+        <li>Follow links out of the folder you chose.</li>
+      </ul>
+      <h2>Opening folders from the notebook version</h2>
+      <p>Folders made with Cypher.ipynb still open here. Keep their salt.txt in the folder and enter the same password.</p>
+      <h2>Built with</h2>
+      <ul>
+        <li>cryptography, for scrypt and AES-256-GCM (Apache-2.0 or BSD-3-Clause)</li>
+        <li>pywebview, for this window (BSD-3-Clause)</li>
+        <li>zxcvbn, for judging passwords (MIT)</li>
+      </ul>
+    </section>
+  </main>
+
+  <dialog id="dlg-large" aria-labelledby="large-title">
+    <h2 id="large-title">Encrypt <span id="large-size"></span>?</h2>
+    <p id="large-text"></p>
+    <div class="dialog-actions">
+      <button id="large-no" class="btn" type="button">Go back</button>
+      <button id="large-yes" class="btn primary" type="button">Yes, encrypt it</button>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-password" aria-labelledby="password-title">
+    <form id="password-form" autocomplete="off">
+      <h2 id="password-title"></h2>
+      <label class="field-name" for="password">Password</label>
+      <div class="row">
+        <input id="password" type="password" autocomplete="new-password" spellcheck="false">
+        <button id="reveal" class="btn" type="button" aria-pressed="false">Show</button>
+      </div>
+
+      <div id="new-password">
+        <div id="strength" class="strength" data-score="none">
+          <div class="strength-bar" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          <p id="strength-label" class="strength-label" role="status" aria-live="polite"></p>
+          <ul id="strength-advice" class="strength-advice"></ul>
+        </div>
+        <label class="field-name" for="confirm">Type it again</label>
+        <input id="confirm" type="password" autocomplete="new-password" spellcheck="false">
+        <div class="row tools">
+          <button id="generate" class="btn" type="button">Make a strong password</button>
+          <button id="copy" class="btn" type="button">Copy</button>
+        </div>
+        <p class="warning">Nobody can recover a forgotten password. Save it somewhere safe before you continue.</p>
+        <label id="weak-row" class="check" hidden>
+          <input id="weak-ok" type="checkbox">
+          <span>Use this password even though it is easy to guess</span>
+        </label>
+      </div>
+
+      <p id="password-message" class="message is-error" role="alert"></p>
+      <div class="dialog-actions">
+        <button id="password-cancel" class="btn" type="button">Cancel</button>
+        <button id="password-go" class="btn primary" type="submit" disabled></button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-close" aria-labelledby="close-title">
+    <h2 id="close-title">Stop and close?</h2>
+    <p>Cypher is still working. The files finished so far stay in a folder marked "(incomplete)". Your originals are not affected.</p>
+    <div class="dialog-actions">
+      <button id="close-yes" class="btn danger" type="button">Stop and close</button>
+      <button id="close-no" class="btn primary" type="button">Keep working</button>
+    </div>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
